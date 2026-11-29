@@ -1,0 +1,31 @@
+﻿# Python environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Datasets
+COD10K-v3/
+data/raw/
+data/processed/
+
+# Model checkpoints
+checkpoints/
+*.pth
+*.pt
+*.ckpt
+
+# Temporary files
+.ipynb_checkpoints/
+*.log
+.DS_Store
+
+# Duplicate and unnecessary folders
+outputs/
+submission/
+samples/
+reports/
+models/
