@@ -1,0 +1,8 @@
+Boundary-Aware U-Net Training Results
+Device: cpu
+Epochs: 2
+Batch Size: 4
+Seed: 42
+
+Epoch 1: Train Loss=1.6331, Validation Loss=1.4551
+Epoch 2: Train Loss=1.3178, Validation Loss=1.1857

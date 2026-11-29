@@ -1,0 +1,16 @@
+
+Boundary-Aware U-Net Test Evaluation
+
+Test Samples: 2026
+Dice Score: 0.3453
+IoU: 0.2087
+Precision: 0.3038
+Recall: 0.3998
+F1 Score: 0.3453
+Accuracy: 0.8627
+Boundary Dice: 0.0000
+
+TP: 4806321
+TN: 109740815
+FP: 11012557
+FN: 7216243
