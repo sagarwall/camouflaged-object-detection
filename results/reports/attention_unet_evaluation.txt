@@ -1,0 +1,14 @@
+﻿========== ATTENTION U-NET EVALUATION ==========
+
+Model: Attention U-Net
+Dataset: COD10K CAM subset
+Test Samples: 2026
+
+Dice Score : 0.4114
+IoU        : 0.2589
+Precision  : 0.3973
+Recall     : 0.4265
+F1 Score   : 0.4114
+Accuracy   : 0.8895
+
+===============================================

@@ -1,0 +1,4 @@
+﻿Model,Dice,IoU,Precision,Recall,F1,Accuracy
+U-Net,0.4231,0.2683,0.4073,0.4402,0.4231,0.8913
+Attention U-Net,0.4114,0.2589,0.3973,0.4265,0.4114,0.8895
+Boundary-Aware U-Net,0.3453,0.2087,0.3038,0.3998,0.3453,0.8627
