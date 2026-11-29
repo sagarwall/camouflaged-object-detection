@@ -1,130 +1,138 @@
-
 # CAMO-VISION
-### Camouflaged Object Detection and Segmentation using Deep Learning
+### Camouflaged Object Detection and Segmentation Using Deep Learning
 
-CAMO-VISION is a deep learning-based computer vision project for detecting and segmenting camouflaged objects from images.
+**GitHub:** https://github.com/sagarwall/camouflaged-object-detection
 
-The project uses the CAM subset of the COD10K dataset and evaluates three segmentation architectures:
+CAMO-VISION is a deep learning-based computer vision project for pixel-level detection and segmentation of camouflaged objects. It implements and compares three segmentation architectures: U-Net, Attention U-Net, and Boundary-Aware U-Net.
 
-- U-Net
-- Attention U-Net
-- Boundary-Aware U-Net
-
-A Streamlit-based web application is also provided for interactive image upload and camouflaged object segmentation.
+The project also includes a Streamlit application for interactive image segmentation and visualization.
 
 ---
 
 ## 1. Project Overview
 
-Camouflaged objects are difficult to detect because their appearance, texture, and color can closely resemble the surrounding environment.
+Camouflaged objects are difficult to identify because their appearance, texture, and color closely resemble their surroundings.
 
-This project addresses the problem using semantic segmentation, where the model predicts the object region at pixel level.
+This project approaches the problem as binary semantic segmentation. Given an input image, the model predicts a foreground mask identifying the camouflaged object.
 
 ### Key Features
 
-- Image preprocessing
+- Image preprocessing and mask generation
 - Pixel-level camouflaged object segmentation
-- Segmentation mask generation
-- Detection overlay
-- Pixel probability map
-- Boundary extraction
-- Comparison of multiple segmentation architectures
-- Interactive Streamlit web interface
-
----
+- U-Net, Attention U-Net, and Boundary-Aware U-Net
+- Segmentation masks and prediction visualizations
+- Detection overlays and probability maps
+- Boundary prediction and analysis
+- Quantitative model comparison
+- Streamlit-based interactive interface
 
 ## 2. Dataset
 
-### COD10K Dataset
+### COD10K
 
-The project uses the CAM subset of the COD10K dataset for camouflaged object segmentation.
+The project uses the camouflaged-object (CAM) subset of the COD10K dataset.
 
-Only CAM images are used for training and testing.
+**Dataset sources:**
+- Official dataset page: https://dengpingfan.github.io/pages/COD.html
+- Original research paper: https://openaccess.thecvf.com/content_CVPR_2020/html/Fan_Camouflaged_Object_Detection_CVPR_2020_paper.html
+
+Only camouflaged images are included in the experiments. Non-camouflaged images are excluded.
 
 ### Dataset Statistics
 
-| Split | CAM Images |
+| Split | Number of images |
 |---|---:|
-| Training data | 3040 |
-| Validation data | 304 |
-| Test data | 2026 |
+| Original CAM training subset | 3,040 |
+| Training after validation split | 2,736 |
+| Validation | 304 |
+| CAM test subset | 2,026 |
 
-The training set is divided into training and validation subsets using a 90:10 split with random seed 42.
+The training subset is divided into training and validation sets using a 90:10 split and random seed 42. The test subset is kept separate for evaluation.
 
-### Dataset Structure
+### Expected Dataset Structure
+
+Download and extract COD10K-v3 inside `data/raw/`:
 
 ```text
-COD10K-v3/
-├── Train/
-│   ├── Image/
-│   ├── GT_Object/
-│   └── GT_Edge/
-│
-└── Test/
-    ├── Image/
-    ├── GT_Object/
-    └── GT_Edge/
+data/raw/COD10K-v3/
+    Train/
+        Image/
+        GT_Object/
+        GT_Edge/
+    Test/
+        Image/
+        GT_Object/
+        GT_Edge/
 ```
 
----
+The dataset is not included in this GitHub repository.
 
 ## 3. Preprocessing
 
-Input images and ground-truth masks are resized to 256 × 256 pixels.
+The preprocessing pipeline performs the following operations:
 
-Images are converted to tensors and normalized before being passed to the neural network.
+1. Selects camouflaged (CAM) samples.
+2. Matches input images with their object masks and edge annotations.
+3. Resizes images and masks to 256 × 256 pixels.
+4. Converts images and masks into tensors.
+5. Generates CSV manifests for training and testing.
 
-The segmentation masks are treated as binary foreground/background masks.
+Run preprocessing using:
 
----
+```bash
+python src/prepare_dataset.py
+```
 
-## 4. Models
+The generated manifests are stored in `data/processed/`.
 
-Three segmentation architectures were implemented and evaluated.
+## 4. Model Architectures
 
-### U-Net
+Three segmentation architectures are implemented.
 
-The baseline U-Net architecture uses an encoder-decoder structure with skip connections to preserve spatial information during segmentation.
+### 4.1 U-Net
 
-Parameters: 7,765,985
+U-Net is the baseline encoder-decoder segmentation architecture. Skip connections transfer spatial information from the encoder to the decoder.
 
-### Attention U-Net
+**Parameters:** 7,765,985
 
-Attention U-Net extends the basic U-Net by introducing attention mechanisms in the decoder path to focus on relevant image regions.
+### 4.2 Attention U-Net
 
-Parameters: 7,854,717
+Attention U-Net introduces attention gates to help the network focus on relevant image regions and suppress less useful background information.
 
-### Boundary-Aware U-Net
+**Parameters:** 7,854,717
 
-Boundary-Aware U-Net extends the segmentation architecture with an additional boundary prediction branch.
+### 4.3 Boundary-Aware U-Net
 
-The model produces:
-- Segmentation prediction
-- Boundary prediction
+Boundary-Aware U-Net extends the segmentation architecture with an additional boundary prediction branch. It produces both a segmentation prediction and a boundary prediction.
 
-Parameters: 7,854,750
-
----
+**Parameters:** 7,854,750
 
 ## 5. Training Configuration
 
+The experiments use the following common settings:
+
 | Configuration | Value |
 |---|---|
-| Input size | 256 × 256 |
+| Input resolution | 256 × 256 |
 | Batch size | 4 |
-| Validation split | 10% |
+| Validation ratio | 10% |
 | Random seed | 42 |
-| Primary segmentation model | U-Net |
-| Loss | BCE + Dice |
 | Optimizer | Adam |
+| Baseline loss | Binary Cross-Entropy + Dice Loss |
 
 The Boundary-Aware U-Net additionally uses a boundary loss component.
 
----
+The individual training scripts contain model-specific epoch and learning-rate settings. Refer to the corresponding scripts for the exact configurations:
 
-## 6. Results
+- `src/train_model.py`
+- `src/train_attention.py`
+- `src/train_boundary.py`
 
-The models were evaluated on the COD10K CAM test subset.
+## 6. Experimental Results
+
+All three architectures were evaluated on the 2,026-image COD10K CAM test subset.
+
+### Quantitative Comparison
 
 | Metric | U-Net | Attention U-Net | Boundary-Aware U-Net |
 |---|---:|---:|---:|
@@ -132,77 +140,96 @@ The models were evaluated on the COD10K CAM test subset.
 | IoU | **0.2683** | 0.2589 | 0.2087 |
 | Precision | **0.4073** | 0.3973 | 0.3038 |
 | Recall | **0.4402** | 0.4265 | 0.3998 |
-| F1 | **0.4231** | 0.4114 | 0.3453 |
+| F1-score | **0.4231** | 0.4114 | 0.3453 |
 | Accuracy | **0.8913** | 0.8895 | 0.8627 |
 
-### Best Performing Model
+### Results Analysis
 
-Based on the reported segmentation metrics, U-Net achieved the best overall performance among the three evaluated models.
+U-Net achieved the best overall performance among the three evaluated architectures on the reported metrics.
 
-Its main results are:
+Attention U-Net achieved slightly lower segmentation scores than the baseline. Boundary-Aware U-Net also underperformed in the current experiments, with a boundary Dice score of 0.0000.
 
-- Dice: **0.4231**
-- IoU: **0.2683**
-- Precision: **0.4073**
-- Recall: **0.4402**
-- F1-score: **0.4231**
-- Accuracy: **0.8913**
+These results indicate that adding attention or an auxiliary boundary branch did not improve performance under the current experimental settings.
 
----
+The results are reported as obtained; no performance improvement is assumed where the experiments did not demonstrate one.
 
-## 7. Project Structure
+## 7. Results and Visualizations
+
+Evaluation reports and prediction images are organized under the `results/` directory.
+
+```text
+results/
+    reports/
+        unet_evaluation.txt
+        attention_unet_evaluation.txt
+        boundary_aware_evaluation.txt
+        boundary_aware_training.txt
+        model_comparison.csv
+
+    predictions/
+        unet/
+        boundary_aware/
+```
+
+The prediction folders contain sample visualizations, including original images, predicted masks, and boundary outputs where applicable.
+
+## 8. Project Structure
 
 ```text
 computer vision project/
-│
-├── app.py
-├── README.md
-├── requirements.txt
-├── run_all.sh
-│
-├── src/
-│   ├── dataset.py
-│   ├── prepare_dataset.py
-│   ├── unet.py
-│   ├── attention_unet.py
-│   ├── boundary_aware_unet.py
-│   ├── train_model.py
-│   ├── train_attention.py
-│   ├── train_boundary.py
-│   └── evaluate.py
-│
-├── data/
-│   ├── raw/
-│   └── processed/
-│
-├── checkpoints/
-│   ├── unet_best.pth
-│   ├── attention_unet_best.pth
-│   └── boundary_aware_best.pth
-│
-├── outputs/
-│   └── predictions/
-│
-├── reports/
-│   ├── unet_evaluation.txt
-│   └── boundary_aware_evaluation.txt
-│
-└── samples/
+    app.py
+    README.md
+    requirements.txt
+    run_all.sh
+
+    src/
+        dataset.py
+        prepare_dataset.py
+        unet.py
+        attention_unet.py
+        boundary_aware_unet.py
+        train_model.py
+        train_attention.py
+        train_boundary.py
+        evaluate.py
+        evaluate_attention.py
+        evaluate_boundary.py
+
+    data/
+        raw/
+        processed/
+
+    checkpoints/
+
+    results/
+        reports/
+        predictions/
 ```
 
-Large datasets, model checkpoints, and virtual environments should not be included in the final public GitHub repository or submission ZIP unless explicitly required.
+Dataset files, virtual environments, and model checkpoints are excluded from the public Git repository.
 
----
+## 9. Installation and Setup
 
-## 8. Installation
+### Requirements
 
-Create a Python virtual environment:
+- Python 3.11
+- PyTorch
+- TorchVision
+- NumPy
+- Pandas
+- Matplotlib
+- OpenCV
+- Pillow
+- tqdm
+- Streamlit
+
+Create a virtual environment:
 
 ```bash
 python -m venv .venv
 ```
 
-Activate it on Windows:
+Activate it on Windows PowerShell:
 
 ```powershell
 .venv\Scripts\Activate.ps1
@@ -214,193 +241,148 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
----
+### Dataset Setup
 
-## 9. Running the Application
+Download COD10K-v3 from the dataset source and place it at:
 
-The project includes a Streamlit web interface.
+```text
+data/raw/COD10K-v3/
+```
 
-Run:
+Ensure that the `Train` and `Test` directories contain the expected image, object-mask, and edge-mask folders.
+
+### Checkpoint Setup
+
+The trained model checkpoint files are not stored in the public Git repository because of their size.
+
+Obtain `checkpoints_bundle.zip` from the accompanying project submission package. Extract the three checkpoint files into:
+
+```text
+checkpoints/
+    unet_best.pth
+    attention_unet_best.pth
+    boundary_aware_best.pth
+```
+
+The evaluation pipeline requires these trained checkpoints.
+
+## 10. Running the Evaluation Pipeline
+
+After installing dependencies and placing the dataset and checkpoints in their expected locations, run:
+
+```bash
+bash run_all.sh
+```
+
+The script performs the following steps:
+
+1. Checks whether the dataset is available.
+2. Checks whether all three model checkpoints are available.
+3. Generates the dataset manifests.
+4. Evaluates U-Net.
+5. Evaluates Attention U-Net.
+6. Evaluates Boundary-Aware U-Net.
+
+Evaluation reports are saved under `results/reports/`, and prediction visualizations are saved under `results/predictions/`.
+
+**Note:** The script requires Bash. On Windows, run it using Git Bash or WSL. The dataset and checkpoint setup must be completed before running the script.
+
+Individual evaluation scripts can also be executed separately:
+
+```bash
+python src/evaluate.py
+python src/evaluate_attention.py
+python src/evaluate_boundary.py
+```
+
+## 11. Running the Streamlit Application
+
+Start the interactive application using:
 
 ```bash
 streamlit run app.py
 ```
 
-The application allows the user to:
+The application provides an interface for uploading an image, selecting a segmentation model, and viewing the generated segmentation outputs.
 
-1. Upload an image.
-2. Select a segmentation model.
-3. Run detection.
-4. View the original image.
-5. View the segmentation mask.
-6. View the detection overlay.
-7. View the probability map.
-8. Analyse detected object area.
-9. Perform boundary analysis.
-10. Download generated results.
+## 12. Hardware and Runtime
 
----
+The project was developed and tested using the following environments:
 
-## 10. Dataset Preparation
-
-To generate the processed dataset manifests:
-
-```bash
-python src/prepare_dataset.py
-```
-
-The script generates the processed training and testing manifests used by the data pipeline.
-
----
-
-## 11. Model Evaluation
-
-The evaluation pipeline can be run using:
-
-```bash
-python src/evaluate.py
-```
-
-Evaluation results are saved in the reports directory and prediction visualizations are stored under outputs/predictions/.
-
----
-
-## 12. Reproducibility
-
-Experiments use random seed 42.
-
-The main training configuration uses a batch size of 4 and a 10% validation split.
-
-For reproducibility, use the same dataset subset, preprocessing resolution, random seed, and model configuration.
-
----
-
-## 13. Hardware and Runtime
-
-### Development Environment
-
+**Local development environment**
 - Operating System: Windows
 - Python: 3.11
 - CPU: Intel-based laptop CPU
 - GPU: Intel Iris Xe integrated graphics
 - RAM: 16 GB
-- Primary local training environment: CPU
+- Local training: CPU
 
-GPU-based testing was also performed in Google Colab using a Tesla T4.
+**Additional training environment**
+- Platform: Google Colab
+- GPU: NVIDIA Tesla T4
 
-Training and evaluation runtime depends on the selected model and hardware.
+Runtime varies depending on the model, hardware, and number of epochs. No single runtime estimate is claimed for all environments.
 
----
+## 13. Limitations
 
-## 14. Limitations
+- Camouflaged objects can be difficult to segment because their appearance closely resembles the background.
+- Local CPU training is computationally expensive.
+- Attention U-Net did not outperform the baseline U-Net in the current experiments.
+- Boundary-Aware U-Net did not improve the reported segmentation metrics.
+- The boundary prediction branch requires further investigation and improved supervision.
+- The current implementation focuses on image-based segmentation rather than real-time video processing.
 
-The current system has several limitations:
+## 14. Future Work
 
-- Camouflaged objects remain difficult to segment because object and background appearance can be highly similar.
-- The models are computationally expensive to train on CPU-only hardware.
-- Boundary-aware segmentation did not outperform the baseline U-Net in the current experiments.
-- The current system is designed for image-based segmentation rather than real-time video processing.
+Potential improvements include:
 
----
-
-## 15. Future Work
-
-Possible improvements include:
-
-- Training for more epochs with stronger GPU resources.
-- Advanced data augmentation.
+- Training with longer schedules and stronger GPU resources.
+- Improved data augmentation.
 - Multi-scale feature extraction.
-- Improved boundary supervision.
+- Better boundary supervision.
 - Transformer-based segmentation architectures.
-- Better post-processing techniques.
-- Real-time video-based camouflaged object detection.
+- Improved post-processing techniques.
+- Extension to video-based camouflaged object detection.
 
----
-
-## 16. Outputs
-
-The project generates:
-
-- Segmentation masks
-- Detection overlays
-- Probability maps
-- Boundary maps
-- Evaluation reports
-- Model checkpoints
-
-Example output directories:
-
-```text
-outputs/
-└── predictions/
-
-reports/
-└── *_evaluation.txt
-```
-
----
-
-## 17. Credits
+## 15. Credits and References
 
 ### Dataset
 
-COD10K dataset:
+Fan, D.-P., Ji, G.-P., Sun, G., Cheng, M.-M., Shen, J., and Shao, L.  
+"Camouflaged Object Detection."  
+Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2020.
 
-Fan, D.-P. et al., "COD10K: A Large-scale Dataset for Camouflaged Object Detection."
-
-The project uses the CAM subset of the dataset.
+Dataset page: https://dengpingfan.github.io/pages/COD.html
 
 ### Frameworks and Libraries
 
 - PyTorch
 - TorchVision
 - NumPy
-- OpenCV
-- Pillow
 - Pandas
 - Matplotlib
+- OpenCV
+- Pillow
 - Streamlit
 - tqdm
 
----
+The COD10K dataset remains subject to its original authors' usage terms. Please consult the official dataset source before redistribution or commercial use.
 
-## 18. GitHub Repository
+## 16. GitHub Repository
 
-Project repository:
-
+**Project repository:**  
 https://github.com/sagarwall/camouflaged-object-detection
 
----
+The repository contains the implementation, training and evaluation scripts, application code, documentation, and selected experiment results.
 
-## 19. AI Declaration
+## 17. AI Declaration
 
-AI-assisted tools were used during the development process for coding assistance, debugging, documentation support, and project organization.
+AI-assisted tools were used during development for coding assistance, debugging, documentation support, and project organization.
 
-The final implementation, experiments, evaluation, and project decisions were reviewed and validated by the project team.
+The project team reviewed the implementation, experiments, evaluation outputs, and final project decisions. AI assistance is acknowledged as part of the development process.
 
----
+## 18. License and Usage
 
-## 20. License
+This project is intended for academic and educational use.
 
-This project is intended for academic and educational purposes.
-
-Dataset usage is subject to the original COD10K dataset license and terms.
-
----
-
-## 21. Quick Start
-
-For a quick setup:
-
-```bash
-pip install -r requirements.txt
-python src/prepare_dataset.py
-python src/evaluate.py
-streamlit run app.py
-```
-
-A convenience pipeline is also provided through:
-
-```bash
-bash run_all.sh
-```
+The project code and the COD10K dataset may be subject to different usage terms. Dataset usage and redistribution must follow the original dataset terms.
