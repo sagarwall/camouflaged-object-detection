@@ -1,5 +1,7 @@
 
 import os
+from pathlib import Path
+
 import torch
 from torch.utils.data import DataLoader
 
@@ -7,11 +9,16 @@ from dataset import COD10KDataset
 from attention_unet import AttentionUNet
 
 
-# Configuration
-CSV_PATH = "data/processed/test_manifest.csv"
-CHECKPOINT_PATH = "checkpoints/attention_unet_best.pth"
+# Project paths
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
+CSV_PATH = PROJECT_ROOT / "data/processed/test_manifest.csv"
+CHECKPOINT_PATH = PROJECT_ROOT / "checkpoints/attention_unet_best.pth"
+REPORT_DIR = PROJECT_ROOT / "results/reports"
+
+# Evaluation settings
 BATCH_SIZE = 4
+THRESHOLD = 0.5
 
 DEVICE = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
@@ -23,8 +30,13 @@ def main():
     print("Starting Attention U-Net Evaluation...")
     print("Device:", DEVICE)
 
-    # Load test dataset
-    dataset = COD10KDataset(CSV_PATH)
+    if not CSV_PATH.exists():
+        raise FileNotFoundError(f"Test manifest not found: {CSV_PATH}")
+
+    if not CHECKPOINT_PATH.exists():
+        raise FileNotFoundError(f"Checkpoint not found: {CHECKPOINT_PATH}")
+
+    dataset = COD10KDataset(str(CSV_PATH))
 
     loader = DataLoader(
         dataset,
@@ -35,11 +47,7 @@ def main():
 
     print("Total test samples:", len(dataset))
 
-    # Load model
     model = AttentionUNet().to(DEVICE)
-
-    if not os.path.exists(CHECKPOINT_PATH):
-        raise FileNotFoundError(CHECKPOINT_PATH)
 
     checkpoint = torch.load(
         CHECKPOINT_PATH,
@@ -51,7 +59,6 @@ def main():
 
     print("Attention U-Net checkpoint loaded successfully!")
 
-    # Metric counters
     total_tp = 0
     total_fp = 0
     total_fn = 0
@@ -69,7 +76,7 @@ def main():
             if isinstance(outputs, (tuple, list)):
                 outputs = outputs[0]
 
-            predictions = torch.sigmoid(outputs) >= 0.5
+            predictions = torch.sigmoid(outputs) >= THRESHOLD
             targets = masks >= 0.5
 
             total_tp += (predictions & targets).sum().item()
@@ -78,11 +85,9 @@ def main():
             total_tn += (~predictions & ~targets).sum().item()
 
             print(
-                f"Evaluated batch "
-                f"{batch_idx + 1}/{len(loader)}"
+                f"Evaluated batch {batch_idx + 1}/{len(loader)}"
             )
 
-    # Calculate metrics
     epsilon = 1e-7
 
     dice = (2 * total_tp + epsilon) / (
@@ -109,16 +114,49 @@ def main():
         total_tp + total_fp + total_fn + total_tn + epsilon
     )
 
-    print("\n========== ATTENTION U-NET RESULTS ==========")
+    report = f"""
+========================================
+    ATTENTION U-NET TEST EVALUATION
+========================================
 
-    print(f"Dice Score : {dice:.4f}")
-    print(f"IoU        : {iou:.4f}")
-    print(f"Precision  : {precision:.4f}")
-    print(f"Recall     : {recall:.4f}")
-    print(f"F1 Score   : {f1:.4f}")
-    print(f"Accuracy   : {accuracy:.4f}")
+Model: Attention U-Net
+Device: {DEVICE}
+Checkpoint: {CHECKPOINT_PATH.name}
 
-    print("=============================================")
+Total Test Samples: {len(dataset)}
+Batch Size: {BATCH_SIZE}
+Threshold: {THRESHOLD}
+
+--------------- RESULTS ----------------
+
+Dice Score      : {dice:.4f}
+IoU Score       : {iou:.4f}
+Precision       : {precision:.4f}
+Recall          : {recall:.4f}
+F1 Score        : {f1:.4f}
+Accuracy        : {accuracy:.4f}
+
+--------------- CONFUSION MATRIX --------
+
+True Positives  : {total_tp}
+True Negatives  : {total_tn}
+False Positives : {total_fp}
+False Negatives : {total_fn}
+
+========================================
+"""
+
+    print(report)
+
+    REPORT_DIR.mkdir(parents=True, exist_ok=True)
+
+    report_path = REPORT_DIR / "attention_unet_evaluation.txt"
+
+    with open(report_path, "w", encoding="utf-8") as file:
+        file.write(report)
+
+    print("Evaluation completed successfully!")
+    print("Report saved at:", report_path)
 
 
 if __name__ == "__main__":

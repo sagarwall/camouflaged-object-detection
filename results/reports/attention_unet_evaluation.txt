@@ -1,14 +1,30 @@
-﻿========== ATTENTION U-NET EVALUATION ==========
+
+========================================
+    ATTENTION U-NET TEST EVALUATION
+========================================
 
 Model: Attention U-Net
-Dataset: COD10K CAM subset
-Test Samples: 2026
+Device: cpu
+Checkpoint: attention_unet_best.pth
 
-Dice Score : 0.4114
-IoU        : 0.2589
-Precision  : 0.3973
-Recall     : 0.4265
-F1 Score   : 0.4114
-Accuracy   : 0.8895
+Total Test Samples: 2026
+Batch Size: 4
+Threshold: 0.5
 
-===============================================
+--------------- RESULTS ----------------
+
+Dice Score      : 0.4114
+IoU Score       : 0.2589
+Precision       : 0.3973
+Recall          : 0.4265
+F1 Score        : 0.4114
+Accuracy        : 0.8895
+
+--------------- CONFUSION MATRIX --------
+
+True Positives  : 5127712
+True Negatives  : 112973348
+False Positives : 7780024
+False Negatives : 6894852
+
+========================================

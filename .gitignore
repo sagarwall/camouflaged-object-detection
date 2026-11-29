@@ -29,3 +29,6 @@ submission/
 samples/
 /reports/
 models/
+
+# Checkpoint bundle
+checkpoints_bundle.zip

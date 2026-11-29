@@ -21,9 +21,9 @@ CSV_PATH = PROJECT_ROOT / "data/processed/test_manifest.csv"
 
 CHECKPOINT_PATH = PROJECT_ROOT / "checkpoints/unet_best.pth"
 
-PREDICTION_DIR = PROJECT_ROOT / "outputs/predictions/unet"
+PREDICTION_DIR = PROJECT_ROOT / "results/predictions/unet"
 
-REPORT_DIR = PROJECT_ROOT / "reports"
+REPORT_DIR = PROJECT_ROOT / "results/reports"
 
 
 # ==========================================

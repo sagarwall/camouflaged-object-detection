@@ -28,8 +28,8 @@ def main():
     print("Starting Boundary-Aware U-Net Evaluation...")
     print("Device:", device)
 
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    REPORT_DIR.mkdir(parents=True, exist_ok=True)
+    OUTPUT_DIR = PROJECT_ROOT / "results/predictions/boundary_aware"
+    REPORT_DIR = PROJECT_ROOT / "results/reports"
 
     dataset = COD10KDataset(TEST_CSV)
 
